@@ -1,10 +1,16 @@
+package network;
 
-import jdk.jpackage.internal.model.Application;
-import jdk.tools.jlink.internal.Platform;
+import javafx.application.Application;
+import javafx.application.Platform;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Scene;
+import javafx.stage.Stage;
 import org.springframework.boot.WebApplicationType;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 
+@SpringBootApplication
 public class NetworkApp extends Application {
     private ConfigurableApplicationContext context;
 
@@ -17,7 +23,7 @@ public class NetworkApp extends Application {
 
     @Override
     public void start(Stage stage) throws Exception {
-        //loading dashboard.html
+        FXMLLoader loader = new FXMLLoader(getClass().getResource("/dashboard.fxml"));
         loader.setControllerFactory(context::getBean);
         stage.setScene(new Scene(loader.load()));
         stage.show();
