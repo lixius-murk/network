@@ -22,7 +22,7 @@ public class StatsEntity {
         this.jainIndex = jainIndex;
     }
 
-    //upper bound of the flow given by capacities of s and t
+    //upper bound of the flow given by capacities of x and y
     public double bound() {
         return bound;
     }

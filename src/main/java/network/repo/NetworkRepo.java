@@ -7,20 +7,26 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import network.entity.NetworkEntity;
 import network.entity.NodeEntity;
 import network.utils.Format;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Repository;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.List;
 
-@Component
+
+
+//data access layer component
+@Repository
 public class NetworkRepo {
     private final ObjectMapper mapper = new ObjectMapper()
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
             .enable(SerializationFeature.INDENT_OUTPUT);
 
-    //file format, capacity null means unlimited, nodes without x, y get a layout later
+    //in Double we have null as inf
     //immutable, so we use record
     public record NodeDto(int id, Double capacity, Double x, Double y) {
     }
@@ -49,7 +55,7 @@ public class NetworkRepo {
             throw new IllegalArgumentException("Некорректный JSON: " + e.getOriginalMessage());
         }
         if (dto.nodes() == null || dto.links() == null) {
-            throw new IllegalArgumentException("Некорректная структура JSON: ожидаются списки nodes и links");
+            throw new IllegalArgumentException("Некорректная структура JSON: ожидается 'узел узел [ёмкость];'");
         }
         NetworkEntity network = new NetworkEntity();
         network.setFullDuplex(dto.fullDuplex());
@@ -67,15 +73,15 @@ public class NetworkRepo {
         return network;
     }
 
-    //lines "node node [capacity]", separators: space, comma, semicolon, tab;
+    // "x y [capacity]", separators: space, comma, semicolon, tab;
     public NetworkEntity importEdges(File file) throws IOException {
         NetworkEntity network = new NetworkEntity();
         for (String line : Files.readAllLines(file.toPath())) {
             String text = line.trim();
-            if (text.isEmpty() || text.startsWith("#")) {
+            if (text.isEmpty() || text.startsWith("//")) {
                 continue;
             }
-            String[] parts = text.split("[\\s,;]+");
+            String[] parts = text.split(",;");
             try {
                 if (parts.length < 2) {
                     throw new NumberFormatException();
@@ -90,7 +96,7 @@ public class NetworkRepo {
                 }
                 network.addLink(from, to, capacity);
             } catch (NumberFormatException e) {
-                throw new IllegalArgumentException("Ожидается «узел узел [ёмкость]»: " + text);
+                throw new IllegalArgumentException("Ожидается 'узел узел [ёмкость];': " + text);
             }
         }
         return network;
@@ -103,4 +109,5 @@ public class NetworkRepo {
     private double infinite(Double value) {
         return value == null ? Double.POSITIVE_INFINITY : value;
     }
+
 }

@@ -21,6 +21,9 @@ public class NetworkApp extends Application {
                 .run();
     }
 
+
+
+    //https://www.geeksforgeeks.org/java/javafx-tutorial/
     @Override
     public void start(Stage stage) throws Exception {
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/dashboard.fxml"));

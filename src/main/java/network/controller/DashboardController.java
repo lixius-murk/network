@@ -53,8 +53,7 @@ public class DashboardController {
     private ComboBox<Integer> sourceBox;
     @FXML
     private ComboBox<Integer> sinkBox;
-    @FXML
-    private CheckBox fullDuplexBox;
+
     @FXML
     private TabPane tabs;
     @FXML
@@ -147,7 +146,6 @@ public class DashboardController {
         File file = chooseFile("Сохранить JSON", true, new FileChooser.ExtensionFilter("JSON", "*.json"));
         if (file != null) {
             try {
-                network.setFullDuplex(fullDuplexBox.isSelected());
                 repo.save(network, file);
             } catch (IOException e) {
                 showError("Не удалось сохранить файл: " + e.getMessage());
@@ -178,16 +176,13 @@ public class DashboardController {
         redraw();
     }
 
-    //calculation
-
     @FXML
     private void onCalculate() {
         try {
             int[] ends = endpoints();
-            network.setFullDuplex(fullDuplexBox.isSelected());
             ResultEntity calculated = calculator.calculate(network, ends[0], ends[1]);
             if (calculated.unbounded()) {
-                throw new IllegalArgumentException("Поток не ограничен: на пути от s к t нет конечных ёмкостей");
+                throw new IllegalArgumentException("Между узлами бесконечная пропускная способность");
             }
             result = calculated;
             logArea.setText(report(ends[0], ends[1], calculated, calculator.stats(network, calculated, ends[0], ends[1])));
@@ -199,28 +194,7 @@ public class DashboardController {
         }
     }
 
-    @FXML
-    private void onReliability() {
-        try {
-            int[] ends = endpoints();
-            network.setFullDuplex(fullDuplexBox.isSelected());
-            List<FailureEntity> failures = calculator.reliability(network, ends[0], ends[1]);
-            double base = calculator.calculate(network, ends[0], ends[1]).value();
-            StringBuilder sb = new StringBuilder();
-            sb.append("══ Анализ надёжности: отказы линий и узлов (").append(ends[0]).append(" → ").append(ends[1]).append(") ══\n");
-            sb.append("Поток без отказов: ").append(Format.number(base)).append("\n\n");
-            for (FailureEntity failure : failures) {
-                sb.append(String.format("%-6s %-8s F_max = %-7s потеря %s%%%n", failure.type(), failure.label(),
-                        Format.number(failure.flowAfter()), Format.fixed(failure.lossPercent(), 1)));
-            }
-            String critical = failures.stream().filter(f -> f.lossPercent() >= 99.999)
-                    .map(f -> f.type().toLowerCase() + " " + f.label()).collect(Collectors.joining(", "));
-            sb.append("\nЕдиные точки отказа (поток падает до 0): ").append(critical.isEmpty() ? "нет" : critical).append("\n");
-            logArea.setText(sb.toString());
-        } catch (IllegalArgumentException e) {
-            showError(e.getMessage());
-        }
-    }
+
 
     @FXML
     private void onEndpointsChanged() {
@@ -228,18 +202,13 @@ public class DashboardController {
         redraw();
     }
 
-    @FXML
-    private void onDuplexChanged() {
-        network.setFullDuplex(fullDuplexBox.isSelected());
-        result = null;
-        refresh();
-    }
+
 
     //editing
 
     @FXML
     private void onAddNode() {
-        ask("Новый узел", "Пропускная способность узла (пусто или inf — бесконечность):", "60").ifPresent(value -> {
+        ask("Новый узел", "Пропускная способность узла (пусто или inf — бесконечность):", "").ifPresent(value -> {
             try {
                 NodeEntity node = new NodeEntity(network.nextNodeId(), Format.capacity(value));
                 node.setX(0.1 + Math.random() * 0.8);
@@ -316,7 +285,6 @@ public class DashboardController {
 
     private void setNetwork(NetworkEntity value) {
         network = value;
-        fullDuplexBox.setSelected(value.isFullDuplex());
         logArea.clear();
         changed();
     }
@@ -347,10 +315,10 @@ public class DashboardController {
         Integer t = sinkBox.getValue();
         graphView.show(network, result, s, t);
         if (result == null || s == null || t == null) {
-            titleLabel.setText("Сеть: узлов " + network.getNodes().size() + ", линий " + network.getLinks().size());
+            titleLabel.setText("Сеть: узлов " + network.getNodes().size() + ", каналов " + network.getLinks().size());
         } else {
-            titleLabel.setText("F_max(" + s + "→" + t + ") = " + Format.number(result.value())
-                    + "  (зелёный = s, красный = t, оранжевый = узкие места)");
+            titleLabel.setText("F_max(" + s + "->" + t + ") = " + Format.number(result.value())
+                    + "  (зелёный = x, красный = y, оранжевый = узкие места)");
         }
     }
 
@@ -358,42 +326,27 @@ public class DashboardController {
         Integer s = sourceBox.getValue();
         Integer t = sinkBox.getValue();
         if (s == null || t == null) {
-            throw new IllegalArgumentException("Выберите источник и сток");
+            throw new IllegalArgumentException("Выберите источник и цель");
         }
         return new int[]{s, t};
     }
 
     private String report(int s, int t, ResultEntity res, StatsEntity stats) {
         StringBuilder sb = new StringBuilder();
-        sb.append("══ Максимальный поток ").append(s).append(" → ").append(t).append(" (метод: линейное программирование) ══\n");
-        sb.append("Режим линий: ").append(network.isFullDuplex()
-                ? "полнодуплексные (ёмкость в каждую сторону)" : "полудуплексные (общая ёмкость)").append("\n");
         sb.append("F_max = ").append(Format.number(res.value())).append("\n\n");
 
-        sb.append("── Оценка оптимальности ──\n");
-        sb.append("Верхняя граница по возможностям s и t: ").append(Format.number(stats.bound())).append("\n");
+        sb.append("Верхняя граница по возможностям x и y: ").append(Format.number(stats.bound())).append("\n");
         if (!Double.isNaN(stats.utilization())) {
             sb.append("Коэффициент использования границы: ").append(Format.fixed(stats.utilization(), 1)).append("%\n");
-            sb.append(stats.utilization() >= 99.999
-                    ? "  → сеть оптимальна: потенциал s и t используется полностью.\n"
-                    : "  → потенциал s и t используется не полностью: поток ограничен узкими местами внутри сети.\n");
-        }
+            }
         sb.append("Линий задействовано: ").append(stats.usedLinks()).append(" из ").append(stats.totalLinks())
                 .append("; насыщено: ").append(stats.saturatedLinks()).append("\n");
         sb.append("Загрузка линий: средняя ").append(Format.fixed(stats.averageLoad(), 1))
                 .append("%, максимальная ").append(Format.fixed(stats.maxLoad(), 1)).append("%\n");
-        sb.append("Равномерность загрузки (индекс Джайна): ").append(Format.fixed(stats.jainIndex(), 3)).append("\n\n");
-
-        sb.append("── Узкие места (минимальное сечение, по двойственным оценкам ЛП) ──\n");
-        sb.append("Линии: ").append(joinOrNone(res.bottleneckLinks().stream()
-                .map(k -> network.getLinks().get(k).getFrom() + "–" + network.getLinks().get(k).getTo()).toList())).append("\n");
-        sb.append("Узлы:  ").append(joinOrNone(res.bottleneckNodes().stream().map(String::valueOf).toList())).append("\n");
+//        sb.append("Равномерность загрузки (индекс Джайна): ").append(Format.fixed(stats.jainIndex(), 3)).append("\n\n");
         return sb.toString();
     }
 
-    private String joinOrNone(List<String> items) {
-        return items.isEmpty() ? "нет" : String.join(", ", items);
-    }
 
     private String flowText(LinkEntity link) {
         int k = network.getLinks().indexOf(link);

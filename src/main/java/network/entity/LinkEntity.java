@@ -1,5 +1,8 @@
 package network.entity;
 
+
+
+//у каналов связи можно менять только пропускную способность!!
 public class LinkEntity {
     private final int from;
     private final int to;
@@ -14,15 +17,12 @@ public class LinkEntity {
     public int getFrom() {
         return from;
     }
-
     public int getTo() {
         return to;
     }
-
     public double getCapacity() {
         return capacity;
     }
-
     public void setCapacity(double capacity) {
         this.capacity = capacity;
     }

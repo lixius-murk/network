@@ -4,34 +4,8 @@
 <?import network.view.GraphView?>
 
 <BorderPane xmlns:fx="http://javafx.com/fxml" prefWidth="1280" prefHeight="800" fx:controller="network.controller.DashboardController">
-    <left>
+    <right>
         <VBox spacing="8" prefWidth="440" style="-fx-padding: 8">
-            <TitledPane text="Топология" collapsible="false">
-                <GridPane hgap="6" vgap="6">
-                    <columnConstraints>
-                        <ColumnConstraints percentWidth="50"/>
-                        <ColumnConstraints percentWidth="50"/>
-                    </columnConstraints>
-                    <Button text="Случайная сеть..." onAction="#onRandom" maxWidth="Infinity" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
-                    <Button text="Загрузить JSON..." onAction="#onLoad" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
-                    <Button text="Сохранить JSON..." onAction="#onSave" maxWidth="Infinity" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
-                    <Button text="Импорт списка рёбер..." onAction="#onImport" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
-                    <Button text="Новая раскладка" onAction="#onLayout" maxWidth="Infinity" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
-                </GridPane>
-            </TitledPane>
-            <TitledPane text="Расчёт" collapsible="false">
-                <VBox spacing="6">
-                    <HBox spacing="8" alignment="CENTER_LEFT">
-                        <Label text="Источник s:"/>
-                        <ComboBox fx:id="sourceBox" onAction="#onEndpointsChanged" prefWidth="80"/>
-                        <Label text="Сток t:"/>
-                        <ComboBox fx:id="sinkBox" onAction="#onEndpointsChanged" prefWidth="80"/>
-                    </HBox>
-                    <CheckBox fx:id="fullDuplexBox" text="Полнодуплексные линии (ёмкость в каждую сторону)" onAction="#onDuplexChanged"/>
-                    <Button text="▶ Рассчитать максимальный поток" onAction="#onCalculate" maxWidth="Infinity"/>
-                    <Button text="Анализ надёжности (отказы линий/узлов)" onAction="#onReliability" maxWidth="Infinity"/>
-                </VBox>
-            </TitledPane>
             <TabPane fx:id="tabs" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
                 <Tab text="Узлы">
                     <TableView fx:id="nodeTable">
@@ -46,7 +20,7 @@
                         </columns>
                     </TableView>
                 </Tab>
-                <Tab text="Линии связи">
+                <Tab text="Каналы связи">
                     <TableView fx:id="linkTable">
                         <columnResizePolicy>
                             <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
@@ -54,22 +28,46 @@
                         <columns>
                             <TableColumn fx:id="linkFromColumn" text="Из"/>
                             <TableColumn fx:id="linkToColumn" text="В"/>
-                            <TableColumn fx:id="linkCapacityColumn" text="Ёмкость"/>
+                            <TableColumn fx:id="linkCapacityColumn" text="пропускная способность"/>
                             <TableColumn fx:id="linkFlowColumn" text="Поток"/>
                             <TableColumn fx:id="linkLoadColumn" text="Загрузка"/>
                         </columns>
                     </TableView>
                 </Tab>
             </TabPane>
+
+            <TitledPane text="Топология" collapsible="false">
+                <GridPane hgap="6" vgap="6">
+                    <columnConstraints>
+                        <ColumnConstraints percentWidth="50"/>
+                        <ColumnConstraints percentWidth="50"/>
+                    </columnConstraints>
+                    <Button text="Случайная сеть" onAction="#onRandom" maxWidth="Infinity" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+                    <Button text="Загрузить JSON" onAction="#onLoad" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+                    <Button text="Сохранить JSON" onAction="#onSave" maxWidth="Infinity" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+                    <Button text="Импорт списка рёбер" onAction="#onImport" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                </GridPane>
+            </TitledPane>
+            <TitledPane text="Расчёт" collapsible="false">
+                <VBox spacing="6">
+                    <HBox spacing="8" alignment="CENTER_LEFT">
+                        <Label text="Источник x:"/>
+                        <ComboBox fx:id="sourceBox" onAction="#onEndpointsChanged" prefWidth="80"/>
+                        <Label text="Цель y:"/>
+                        <ComboBox fx:id="sinkBox" onAction="#onEndpointsChanged" prefWidth="80"/>
+                    </HBox>
+                    <Button text="Рассчитать максимальный поток" onAction="#onCalculate" maxWidth="Infinity"/>
+                </VBox>
+            </TitledPane>
             <HBox spacing="6">
                 <Button text="+ Узел" onAction="#onAddNode" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
                 <Button text="+ Линия" onAction="#onAddLink" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-                <Button text="Изменить ёмкость" onAction="#onChangeCapacity" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                <Button text="Изменить пропускную способность" onAction="#onChangeCapacity" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
                 <Button text="Удалить" onAction="#onDelete" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
             </HBox>
-            <Label wrapText="true" minHeight="-Infinity" text="Двойной клик по строке — изменить ёмкость. Пустое значение или inf — бесконечность."/>
+            <Label wrapText="true" minHeight="-Infinity" text="Двойной клик по строке — изменить пропускную способность. Пустое значение или inf — бесконечность."/>
         </VBox>
-    </left>
+    </right>
     <center>
         <VBox spacing="4" style="-fx-padding: 8">
             <Label fx:id="titleLabel" maxWidth="Infinity" alignment="CENTER" style="-fx-font-size: 14"/>

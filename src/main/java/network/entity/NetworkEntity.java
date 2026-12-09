@@ -1,14 +1,12 @@
 package network.entity;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 public class NetworkEntity {
-    private final Map<Integer, NodeEntity> nodes = new LinkedHashMap<>();
+    private final Map<Integer, NodeEntity> nodes = new HashMap<>();
     private final List<LinkEntity> links = new ArrayList<>();
+
+    //full duplex = two-sided communication
     private boolean fullDuplex;
 
     public Collection<NodeEntity> getNodes() {
@@ -62,6 +60,8 @@ public class NetworkEntity {
         return null;
     }
 
+
+    //степень вершины
     public int degree(int id) {
         int degree = 0;
         for (LinkEntity link : links) {
@@ -73,7 +73,7 @@ public class NetworkEntity {
     }
 
     public int nextNodeId() {
-        return nodes.keySet().stream().mapToInt(Integer::intValue).max().orElse(0) + 1;
+        return nodes.isEmpty() ? 1 : Collections.max(nodes.keySet()) + 1;
     }
 
     public NetworkEntity copy() {
